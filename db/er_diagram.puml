@@ -1,0 +1,144 @@
+@startuml ER_Cursos
+' Diagrama ER para la aplicación Cursos de Apoyo Escolar y Programación
+' Generado como PlantUML
+
+hide circle
+skinparam linetype ortho
+
+entity Roles {
+  * id : uuid <<PK>>
+  --
+  nombre : varchar(32)
+  descripcion : text
+}
+
+entity Usuarios {
+  * id : uuid <<PK>>
+  --
+  nombre_completo : varchar(255)
+  correo : varchar(255) <<UNIQUE>>
+  hash_contraseña : varchar(255)
+  telefono : varchar(32)
+  rol_id : uuid <<FK>>
+  creado_en : timestamptz
+  actualizado_en : timestamptz
+}
+
+entity PadresHijos {
+  * id : uuid <<PK>>
+  --
+  padre_id : uuid <<FK>>
+  hijo_id : uuid <<FK>>
+  creado_en : timestamptz
+}
+
+entity Cursos {
+  * id : uuid <<PK>>
+  --
+  titulo : varchar(255)
+  descripcion : text
+  precio : numeric(10,2)
+  duracion_minutos : int
+  categoria : varchar(64)
+  nivel : varchar(32)
+  cupos : int
+  profesor_id : uuid <<FK>>
+  creado_en : timestamptz
+  actualizado_en : timestamptz
+}
+
+entity Paquetes {
+  * id : uuid <<PK>>
+  --
+  nombre : varchar(128)
+  cantidad_clases : int
+  duracion_clase_minutos : int
+  precio : numeric(10,2)
+  promocion_id : uuid <<FK>>
+  creado_en : timestamptz
+}
+
+entity Inscripciones {
+  * id : uuid <<PK>>
+  --
+  usuario_id : uuid <<FK>>
+  curso_id : uuid <<FK>>
+  paquete_id : uuid <<FK>>
+  estado : varchar(32)  ' activo, pausado, cancelado, finalizado
+  fecha_inicio : date
+  fecha_fin : date
+  creado_en : timestamptz
+}
+
+entity Asistencia {
+  * id : uuid <<PK>>
+  --
+  inscripcion_id : uuid <<FK>>
+  fecha : date
+  estado : varchar(32) ' presente, ausente, justificado
+  marcado_por : uuid <<FK>> ' id de usuario (admin/profesor)
+  nota : text
+}
+
+entity Promociones {
+  * id : uuid <<PK>>
+  --
+  codigo : varchar(64) <<UNIQUE>>
+  descripcion : text
+  tipo : varchar(32) ' porcentaje | fijo | 2x1 | personalizado
+  valor : numeric(10,2)
+  activo : boolean
+  inicio_en : timestamptz
+  fin_en : timestamptz
+}
+
+entity Pagos {
+  * id : uuid <<PK>>
+  --
+  inscripcion_id : uuid <<FK>>
+  monto : numeric(10,2)
+  metodo : varchar(64)
+  estado : varchar(32) ' pendiente | completado | fallido | reembolsado
+  referencia : varchar(128)
+  pagado_en : timestamptz
+}
+
+entity Horario {
+  * id : uuid <<PK>>
+  --
+  curso_id : uuid <<FK>>
+  dia_semana : varchar(16) ' ej. LUN, MAR, ...
+  hora_inicio : time
+  duracion_minutos : int
+  ubicacion : varchar(255)
+}
+
+' Relaciones
+Roles ||--o{ Usuarios : "tiene"
+Usuarios ||--o{ PadresHijos : "padre_de"
+Usuarios ||--o{ PadresHijos : "hijo_de"
+Usuarios ||--o{ Cursos : "enseña" 
+
+Cursos ||--o{ Inscripciones : "tiene"
+Usuarios ||--o{ Inscripciones : "inscribe"
+Paquetes ||--o{ Inscripciones : "usado_por"
+Inscripciones ||--o{ Asistencia : "registros"
+Inscripciones ||--o{ Pagos : "pagos"
+Promociones ||--o{ Paquetes : "aplica_a"
+Cursos ||--o{ Horario : "programa"
+
+' Anotaciones FK
+Usuarios::rol_id -down-> Roles::id
+Cursos::profesor_id -down-> Usuarios::id
+PadresHijos::padre_id -down-> Usuarios::id
+PadresHijos::hijo_id -down-> Usuarios::id
+Inscripciones::usuario_id -down-> Usuarios::id
+Inscripciones::curso_id -down-> Cursos::id
+Inscripciones::paquete_id -down-> Paquetes::id
+Asistencia::inscripcion_id -down-> Inscripciones::id
+Asistencia::marcado_por -down-> Usuarios::id
+Pagos::inscripcion_id -down-> Inscripciones::id
+Paquetes::promocion_id -down-> Promociones::id
+Horario::curso_id -down-> Cursos::id
+
+@enduml
